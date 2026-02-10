@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="adminApp">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meter Integrity - Suvidha City Control Room</title>
+    <link rel="stylesheet" href="../../css/gov-style.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <style>
+        .integrity-grid {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .risk-filters {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: var(--gov-gray-50);
+            border-radius: var(--radius-md);
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        .risk-filter-btn {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid var(--gov-gray-200);
+            background: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .risk-filter-btn:hover {
+            border-color: var(--gov-primary);
+            color: var(--gov-primary);
+        }
+
+        .risk-filter-btn.active {
+            background: var(--gov-primary);
+            color: white;
+            border-color: var(--gov-primary);
+        }
+
+        .risk-filter-btn.danger.active {
+            background: var(--gov-danger);
+            border-color: var(--gov-danger);
+        }
+
+        .risk-filter-btn.warning.active {
+            background: var(--gov-warning);
+            border-color: var(--gov-warning);
+        }
+
+        .meter-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .meter-table th,
+        .meter-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--gov-gray-200);
+        }
+
+        .meter-table th {
+            background: var(--gov-gray-50);
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--gov-gray-600);
+            text-transform: uppercase;
+        }
+
+        .meter-table tr:hover {
+            background: var(--gov-gray-50);
+        }
+
+        .confidence-row {
+            border-left: 4px solid transparent;
+        }
+
+        .confidence-row.suspicious {
+            border-left-color: var(--gov-danger);
+            background: rgba(229, 62, 62, 0.03);
+        }
+
+        .confidence-row.review {
+            border-left-color: var(--gov-warning);
+        }
+
+        .confidence-row.verified {
+            border-left-color: var(--gov-success);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge.danger {
+            background: var(--gov-danger-light);
+            color: var(--gov-danger);
+        }
+
+        .badge.warning {
+            background: var(--gov-warning-light);
+            color: var(--gov-warning);
+        }
+
+        .badge.success {
+            background: var(--gov-success-light);
+            color: var(--gov-success);
+        }
+
+        .badge.info {
+            background: var(--gov-info-light);
+            color: var(--gov-info);
+        }
+
+        .confidence-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .confidence-track {
+            width: 80px;
+            height: 6px;
+            background: var(--gov-gray-200);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .confidence-fill.high {
+            background: var(--gov-success);
+        }
+
+        .confidence-fill.medium {
+            background: var(--gov-warning);
+        }
+
+        .confidence-fill.low {
+            background: var(--gov-danger);
+        }
+
+        .confidence-value {
+            font-size: 0.8rem;
+            font-weight: 600;
+            min-width: 35px;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .action-btn.primary {
+            background: var(--gov-primary);
+            color: white;
+        }
+
+        .action-btn.outline {
+            background: white;
+            border: 1px solid var(--gov-gray-300);
+            color: var(--gov-gray-700);
+        }
+
+        .table-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-top: 1px solid var(--gov-gray-200);
+        }
+
+        .table-info {
+            font-size: 0.8rem;
+            color: var(--gov-gray-500);
+        }
+
+        .insights-panel {
+            height: fit-content;
+        }
+
+        .insights-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .insight-item {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: var(--radius-md);
+            border-left: 3px solid transparent;
+            font-size: 0.85rem;
+        }
+
+        .insight-item.critical {
+            background: rgba(229, 62, 62, 0.05);
+            border-left-color: var(--gov-danger);
+        }
+
+        .insight-item.warning {
+            background: rgba(221, 107, 32, 0.05);
+            border-left-color: var(--gov-warning);
+        }
+
+        .insight-item.info {
+            background: rgba(49, 130, 206, 0.05);
+            border-left-color: var(--gov-info);
+        }
+
+        .insight-item.success {
+            background: rgba(56, 161, 105, 0.05);
+            border-left-color: var(--gov-success);
+        }
+
+        .insight-content {
+            flex: 1;
+        }
+
+        .insight-content small {
+            display: block;
+            color: var(--gov-gray-500);
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+    </style>
+</head>
+
+<body ng-controller="MeterController">
+    <!-- Sidebar -->
+    <aside class="gov-sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <div class="brand-icon">🏛️</div>
+                <div class="brand-text">
+                    <h1>Suvidha</h1><span>CITY CONTROL ROOM</span>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a href="grievance.html" class="nav-item"><span class="nav-icon">📢</span><span class="nav-text">Grievance
+                    Command</span></a>
+            <a href="meter.html" class="nav-item active"><span class="nav-icon">⚡</span><span class="nav-text">Meter
+                    Integrity</span></a>
+            <a href="rwa.html" class="nav-item"><span class="nav-icon">🏗️</span><span class="nav-text">RWA
+                    Oversight</span></a>
+            <a href="participation.html" class="nav-item"><span class="nav-icon">⭐</span><span
+                    class="nav-text">Participation & Incentives</span></a>
+            <a href="policy.html" class="nav-item"><span class="nav-icon">📊</span><span class="nav-text">Policy
+                    Insights</span></a>
+            <a href="audit.html" class="nav-item"><span class="nav-icon">🔐</span><span class="nav-text">Audit
+                    Vault</span></a>
+            <a href="field-operations.html" class="nav-item"><span class="nav-icon">👷</span><span
+                    class="nav-text">Field Operations</span></a>
+            <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span
+                    class="nav-text">Settings</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="user-avatar">{{user.initials}}</div>
+                <div class="user-info">
+                    <h4>{{user.name}}</h4>
+                    <p>{{user.role}}</p>
+                </div>
+            </div>
+            <button class="logout-btn" ng-click="logout()"><span>🚪</span><span>Logout</span></button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="gov-main">
+        <header class="gov-topbar">
+            <div class="topbar-left">
+                <h2>Meter Integrity</h2>
+                <p>{{currentDate}}</p>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-btn" title="Accessibility">♿</button>
+                <div class="lang-dropdown">
+                    <button class="lang-toggle-btn" ng-click="toggleLangMenu($event)">🌐 <span>{{selectedLang}}</span>
+                        ▼</button>
+                    <div class="lang-dropdown-menu" ng-show="showLangMenu">
+                        <a href="#" class="lang-option" ng-repeat="lang in languages"
+                            ng-class="{active: selectedLang === lang.code}"
+                            ng-click="selectLang(lang, $event)">{{lang.name}}</a>
+                    </div>
+                </div>
+                <button class="topbar-btn notification-btn">🔔<span
+                        class="notification-badge">{{notifications}}</span></button>
+            </div>
+        </header>
+
+        <div class="gov-content">
+            <!-- Stats Row -->
+            <div class="section-header">
+                <h3><span class="icon">📊</span> Meter Integrity Overview</h3>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card danger">
+                    <div class="stat-icon-box red"><span>🚨</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.suspicious}}</div>
+                        <div class="stat-label">Suspicious Meters</div>
+                        <small class="stat-context">Requires investigation</small>
+                    </div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon-box orange"><span>⚠️</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.review}}</div>
+                        <div class="stat-label">Under Review</div>
+                        <small class="stat-context">Pending verification</small>
+                    </div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-icon-box green"><span>✅</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.verified}}</div>
+                        <div class="stat-label">Verified Today</div>
+                        <small class="stat-context">Confirmed accurate</small>
+                    </div>
+                </div>
+                <div class="stat-card primary">
+                    <div class="stat-icon-box blue"><span>📊</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.accuracy}}%</div>
+                        <div class="stat-label">Overall Accuracy</div>
+                        <small class="stat-context">AI confidence score</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Grid -->
+            <div class="integrity-grid">
+                <!-- Meter Table -->
+                <div class="gov-card">
+                    <div class="card-header">
+                        <h3><span class="icon">⚡</span> Meter Reading Verification</h3>
+                    </div>
+                    <div class="risk-filters">
+                        <button class="risk-filter-btn" ng-class="{active: riskFilter === 'all'}"
+                            ng-click="setRiskFilter('all')">All</button>
+                        <button class="risk-filter-btn danger" ng-class="{active: riskFilter === 'suspicious'}"
+                            ng-click="setRiskFilter('suspicious')">🔴 Suspicious</button>
+                        <button class="risk-filter-btn warning" ng-class="{active: riskFilter === 'review'}"
+                            ng-click="setRiskFilter('review')">🟠 Review</button>
+                        <button class="risk-filter-btn" ng-class="{active: riskFilter === 'verified'}"
+                            ng-click="setRiskFilter('verified')">🟢 Verified</button>
+                    </div>
+                    <div class="table-container">
+                        <table class="meter-table">
+                            <thead>
+                                <tr>
+                                    <th>Meter ID</th>
+                                    <th>Location</th>
+                                    <th>Current Reading</th>
+                                    <th>Expected</th>
+                                    <th>Variance</th>
+                                    <th>AI Confidence</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="confidence-row" ng-repeat="meter in filteredMeters()"
+                                    ng-class="meter.statusClass">
+                                    <td><strong>{{meter.id}}</strong></td>
+                                    <td>{{meter.location}}</td>
+                                    <td>{{meter.currentReading}}</td>
+                                    <td>{{meter.expectedReading}}</td>
+                                    <td><span
+                                            ng-class="{'text-danger': meter.variance > 20, 'text-warning': meter.variance > 10}">{{meter.variance}}%</span>
+                                    </td>
+                                    <td>
+                                        <div class="confidence-bar">
+                                            <div class="confidence-track">
+                                                <div class="confidence-fill" ng-class="meter.confidenceClass"
+                                                    ng-style="{width: meter.confidence + '%'}"></div>
+                                            </div>
+                                            <span class="confidence-value">{{meter.confidence}}%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge" ng-class="meter.badgeClass">{{meter.status}}</span></td>
+                                    <td>
+                                        <div class="action-btns">
+                                            <button class="action-btn primary"
+                                                ng-click="reviewMeter(meter)">Review</button>
+                                            <button class="action-btn outline" ng-click="flagMeter(meter)">Flag</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span class="table-info">Showing {{filteredMeters().length}} of {{meters.length}} meters</span>
+                    </div>
+                </div>
+
+                <!-- Insights Panel -->
+                <div class="gov-card insights-panel">
+                    <div class="card-header">
+                        <h3><span class="icon">🤖</span> AI Insights</h3>
+                    </div>
+                    <div class="insights-list">
+                        <div class="insight-item" ng-repeat="insight in insights" ng-class="insight.type">
+                            <div class="insight-icon">{{insight.icon}}</div>
+                            <div class="insight-content">
+                                <strong>{{insight.title}}</strong>
+                                <small>{{insight.description}}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        var app = angular.module('adminApp', []);
+
+        app.controller('MeterController', ['$scope', function ($scope) {
+            $scope.user = { name: 'Rajesh Kumar', initials: 'RK', role: 'Government Official' };
+            $scope.currentDate = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            $scope.selectedLang = 'EN';
+            $scope.showLangMenu = false;
+            $scope.languages = [{ code: 'EN', name: 'English' }, { code: 'HI', name: 'हिन्दी' }];
+            $scope.notifications = 5;
+            $scope.riskFilter = 'all';
+
+            $scope.stats = { suspicious: 23, review: 45, verified: 312, accuracy: 94 };
+
+            $scope.meters = [
+                { id: 'MTR-001234', location: 'Ward 12, Block A', currentReading: '4,520 kWh', expectedReading: '3,200 kWh', variance: 41, confidence: 23, status: 'Suspicious', statusClass: 'suspicious', badgeClass: 'danger', confidenceClass: 'low' },
+                { id: 'MTR-001235', location: 'Ward 12, Block B', currentReading: '2,890 kWh', expectedReading: '2,400 kWh', variance: 20, confidence: 56, status: 'Review', statusClass: 'review', badgeClass: 'warning', confidenceClass: 'medium' },
+                { id: 'MTR-001236', location: 'Ward 15, Block C', currentReading: '1,520 kWh', expectedReading: '1,480 kWh', variance: 3, confidence: 95, status: 'Verified', statusClass: 'verified', badgeClass: 'success', confidenceClass: 'high' },
+                { id: 'MTR-001237', location: 'Ward 8, Block D', currentReading: '3,100 kWh', expectedReading: '2,500 kWh', variance: 24, confidence: 34, status: 'Suspicious', statusClass: 'suspicious', badgeClass: 'danger', confidenceClass: 'low' },
+                { id: 'MTR-001238', location: 'Ward 22, Block E', currentReading: '2,200 kWh', expectedReading: '2,150 kWh', variance: 2, confidence: 98, status: 'Verified', statusClass: 'verified', badgeClass: 'success', confidenceClass: 'high' }
+            ];
+
+            $scope.insights = [
+                { type: 'critical', icon: '🔴', title: '5 meters flagged for tampering', description: 'Pattern analysis detected anomalies' },
+                { type: 'warning', icon: '🟠', title: 'Ward 12 showing unusual patterns', description: '3 consecutive months of high variance' },
+                { type: 'info', icon: '🔵', title: 'AI model accuracy improved', description: '94% vs 89% last month' },
+                { type: 'success', icon: '🟢', title: '312 meters verified today', description: 'Above daily target of 250' }
+            ];
+
+            $scope.toggleLangMenu = function ($event) { $event.stopPropagation(); $scope.showLangMenu = !$scope.showLangMenu; };
+            $scope.selectLang = function (lang, $event) { $event.preventDefault(); $scope.selectedLang = lang.code; $scope.showLangMenu = false; };
+            $scope.setRiskFilter = function (filter) { $scope.riskFilter = filter; };
+
+            $scope.filteredMeters = function () {
+                if ($scope.riskFilter === 'all') return $scope.meters;
+                return $scope.meters.filter(function (m) { return m.status.toLowerCase() === $scope.riskFilter; });
+            };
+
+            $scope.reviewMeter = function (meter) { alert('Reviewing meter: ' + meter.id); };
+            $scope.flagMeter = function (meter) { alert('Flagging meter: ' + meter.id); };
+            $scope.logout = function () { if (confirm('Are you sure you want to logout?')) alert('Logged out successfully'); };
+        }]);
+    </script>
+</body>
+
+</html>

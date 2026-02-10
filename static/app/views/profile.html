@@ -1,0 +1,67 @@
+<section class="page-header">
+    <h1>Profile & Settings</h1>
+    <p>Manage your account, preferences, and privacy.</p>
+</section>
+
+<div class="content-grid two-column">
+    <div class="card">
+        <h3>User Information</h3>
+        <form>
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" class="form-control" ng-model="vm.user.fullName" readonly>
+            </div>
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="text" class="form-control" ng-model="vm.user.phone" readonly>
+            </div>
+            <div class="form-group">
+                <label>Address</label>
+                <textarea class="form-control" rows="3" ng-model="vm.user.address" readonly></textarea>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Preferences</h3>
+        <form ng-submit="vm.savePreferences()">
+            <div class="form-group">
+                <label>Language</label>
+                <select class="form-control" ng-model="vm.preferences.language">
+                    <option value="en">English</option>
+                    <option value="hi">Hindi (हिंदी)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Alerts</label>
+                <div class="checkbox-group">
+                    <input type="checkbox" ng-model="vm.preferences.billSms"> <label>Bill Generation SMS</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" ng-model="vm.preferences.usageEmail"> <label>Usage Spikes Email</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Accessibility</label>
+                <div class="checkbox-group">
+                    <input type="checkbox" ng-model="vm.preferences.highContrast"> <label>High Contrast Mode</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" ng-model="vm.preferences.largeText"> <label>Large Text</label>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Save Preferences</button>
+        </form>
+    </div>
+
+    <div class="card full-width-card">
+        <h3>Data Privacy & Connection Details</h3>
+        <p>We do not store meter readings beyond official retention policies (12 months).</p>
+        <div class="connection-list">
+            <div class="conn-item" ng-repeat="connection in vm.connections">
+                <strong>{{connection.utility}} {{connection.label}}:</strong> {{connection.number}} 
+                <span class="badge" ng-class="connection.statusClass">{{connection.status}}</span>
+            </div>
+        </div>
+    </div>
+</div>

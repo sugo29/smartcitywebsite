@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="adminApp">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grievance Command - Suvidha City Control Room</title>
+    <link rel="stylesheet" href="../../css/gov-style.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <style>
+        .command-grid {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .table-section {
+            overflow: hidden;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .quick-filters {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--gov-gray-50);
+            border-radius: var(--radius-md);
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-group-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--gov-gray-500);
+            text-transform: uppercase;
+        }
+
+        .quick-filter-btn {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid var(--gov-gray-200);
+            background: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-filter-btn:hover {
+            border-color: var(--gov-primary);
+            color: var(--gov-primary);
+        }
+
+        .quick-filter-btn.active {
+            background: var(--gov-primary);
+            color: white;
+            border-color: var(--gov-primary);
+        }
+
+        .quick-filter-btn.urgent {
+            border-color: var(--gov-danger);
+            color: var(--gov-danger);
+        }
+
+        .quick-filter-btn.urgent.active {
+            background: var(--gov-danger);
+            color: white;
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--gov-gray-300);
+        }
+
+        .grievance-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .grievance-table th,
+        .grievance-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--gov-gray-200);
+        }
+
+        .grievance-table th {
+            background: var(--gov-gray-50);
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--gov-gray-600);
+            text-transform: uppercase;
+        }
+
+        .grievance-table tr:hover {
+            background: var(--gov-gray-50);
+        }
+
+        .sla-row {
+            border-left: 4px solid transparent;
+        }
+
+        .sla-row.critical {
+            border-left-color: var(--gov-danger);
+            background: rgba(229, 62, 62, 0.03);
+        }
+
+        .sla-row.warning {
+            border-left-color: var(--gov-warning);
+        }
+
+        .sla-row.safe {
+            border-left-color: var(--gov-success);
+        }
+
+        .sla-display {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sla-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .sla-display.critical .sla-dot {
+            background: var(--gov-danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        .sla-display.critical .sla-time {
+            color: var(--gov-danger);
+            font-weight: 600;
+        }
+
+        .sla-display.warning .sla-dot {
+            background: var(--gov-warning);
+        }
+
+        .sla-display.warning .sla-time {
+            color: var(--gov-warning);
+            font-weight: 600;
+        }
+
+        .sla-display.safe .sla-dot {
+            background: var(--gov-success);
+        }
+
+        .sla-display.safe .sla-time {
+            color: var(--gov-success);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge.danger {
+            background: var(--gov-danger-light);
+            color: var(--gov-danger);
+        }
+
+        .badge.warning {
+            background: var(--gov-warning-light);
+            color: var(--gov-warning);
+        }
+
+        .badge.success {
+            background: var(--gov-success-light);
+            color: var(--gov-success);
+        }
+
+        .badge.info {
+            background: var(--gov-info-light);
+            color: var(--gov-info);
+        }
+
+        .action-btn {
+            padding: 0.4rem 0.8rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .action-btn.primary {
+            background: var(--gov-primary);
+            color: white;
+        }
+
+        .action-btn.primary:hover {
+            background: var(--gov-primary-dark);
+        }
+
+        .table-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-top: 1px solid var(--gov-gray-200);
+        }
+
+        .table-info {
+            font-size: 0.8rem;
+            color: var(--gov-gray-500);
+        }
+
+        .table-pagination {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid var(--gov-gray-200);
+            background: white;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .page-btn:hover {
+            border-color: var(--gov-primary);
+            color: var(--gov-primary);
+        }
+
+        .page-num {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .page-num.active {
+            background: var(--gov-primary);
+            color: white;
+        }
+
+        .insights-panel {
+            height: fit-content;
+        }
+
+        .insights-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .insight-item {
+            display: flex;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: var(--radius-md);
+            border-left: 3px solid transparent;
+            font-size: 0.85rem;
+        }
+
+        .insight-item.critical {
+            background: rgba(229, 62, 62, 0.05);
+            border-left-color: var(--gov-danger);
+        }
+
+        .insight-item.warning {
+            background: rgba(221, 107, 32, 0.05);
+            border-left-color: var(--gov-warning);
+        }
+
+        .insight-item.info {
+            background: rgba(49, 130, 206, 0.05);
+            border-left-color: var(--gov-info);
+        }
+
+        .insight-item.success {
+            background: rgba(56, 161, 105, 0.05);
+            border-left-color: var(--gov-success);
+        }
+
+        .insight-content {
+            flex: 1;
+        }
+
+        .insight-content small {
+            display: block;
+            color: var(--gov-gray-500);
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        .insights-footer {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--gov-gray-200);
+        }
+
+        .export-hint {
+            display: block;
+            text-align: center;
+            color: var(--gov-gray-500);
+            font-size: 0.7rem;
+            margin-top: 0.5rem;
+        }
+
+        .case-drawer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            display: none;
+        }
+
+        .case-drawer.open {
+            display: block;
+        }
+
+        .drawer-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        .drawer-content {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 480px;
+            max-width: 100%;
+            height: 100%;
+            background: white;
+            box-shadow: -8px 0 24px rgba(0; 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--gov-gray-200);
+            background: var(--gov-gray-50);
+        }
+
+        .drawer-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .drawer-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: var(--gov-gray-200);
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .drawer-close:hover {
+            background: var(--gov-danger);
+            color: white;
+        }
+
+        .drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+
+        .case-id-display {
+            margin-bottom: 1.5rem;
+        }
+
+        .case-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--gov-gray-500);
+        }
+
+        .case-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gov-primary);
+        }
+
+        .sla-clock {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--gov-gray-50);
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+        }
+
+        .clock-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--gov-gray-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .clock-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+
+        .clock-value.critical {
+            color: var(--gov-danger);
+        }
+
+        .clock-bar {
+            height: 6px;
+            background: var(--gov-gray-200);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .clock-progress {
+            height: 100%;
+            background: var(--gov-danger);
+        }
+
+        .case-details,
+        .case-timeline {
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--gov-gray-100);
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: var(--gov-gray-500);
+        }
+
+        .detail-value {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .case-timeline h4,
+        .case-notes h4 {
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            color: var(--gov-gray-700);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 1.5rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--gov-gray-200);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -1.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--gov-primary);
+            border: 2px solid white;
+        }
+
+        .timeline-dot.warning {
+            background: var(--gov-warning);
+        }
+
+        .timeline-content strong {
+            display: block;
+            font-size: 0.85rem;
+        }
+
+        .timeline-content small {
+            color: var(--gov-gray-500);
+            font-size: 0.75rem;
+        }
+
+        .case-notes textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--gov-gray-200);
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 0.85rem;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .drawer-footer {
+            display: flex;
+            gap: 1rem;
+            padding: 1.25rem 1.5rem;
+            border-top: 1px solid var(--gov-gray-200);
+            background: var(--gov-gray-50);
+        }
+
+        .drawer-footer .gov-btn {
+            flex: 1;
+        }
+    </style>
+</head>
+
+<body ng-controller="GrievanceController">
+    <!-- Sidebar -->
+    <aside class="gov-sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <div class="brand-icon">🏛️</div>
+                <div class="brand-text">
+                    <h1>Suvidha</h1><span>CITY CONTROL ROOM</span>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a href="grievance.html" class="nav-item active"><span class="nav-icon">📢</span><span
+                    class="nav-text">Grievance Command</span></a>
+            <a href="meter.html" class="nav-item"><span class="nav-icon">⚡</span><span class="nav-text">Meter
+                    Integrity</span></a>
+            <a href="rwa.html" class="nav-item"><span class="nav-icon">🏗️</span><span class="nav-text">RWA
+                    Oversight</span></a>
+            <a href="participation.html" class="nav-item"><span class="nav-icon">⭐</span><span
+                    class="nav-text">Participation & Incentives</span></a>
+            <a href="policy.html" class="nav-item"><span class="nav-icon">📊</span><span class="nav-text">Policy
+                    Insights</span></a>
+            <a href="audit.html" class="nav-item"><span class="nav-icon">🔐</span><span class="nav-text">Audit
+                    Vault</span></a>
+            <a href="field-operations.html" class="nav-item"><span class="nav-icon">👷</span><span
+                    class="nav-text">Field Operations</span></a>
+            <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span
+                    class="nav-text">Settings</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="user-avatar">{{user.initials}}</div>
+                <div class="user-info">
+                    <h4>{{user.name}}</h4>
+                    <p>{{user.role}}</p>
+                </div>
+            </div>
+            <button class="logout-btn" ng-click="logout()"><span>🚪</span><span>Logout</span></button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="gov-main">
+        <header class="gov-topbar">
+            <div class="topbar-left">
+                <h2>Grievance Command</h2>
+                <p>{{currentDate}}</p>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-btn" title="Accessibility">♿</button>
+                <div class="lang-dropdown">
+                    <button class="lang-toggle-btn" ng-click="toggleLangMenu($event)">🌐 <span>{{selectedLang}}</span>
+                        ▼</button>
+                    <div class="lang-dropdown-menu" ng-show="showLangMenu">
+                        <a href="#" class="lang-option" ng-repeat="lang in languages"
+                            ng-class="{active: selectedLang === lang.code}"
+                            ng-click="selectLang(lang, $event)">{{lang.name}}</a>
+                    </div>
+                </div>
+                <button class="topbar-btn notification-btn">🔔<span
+                        class="notification-badge">{{notifications}}</span></button>
+            </div>
+        </header>
+
+        <div class="gov-content">
+            <!-- Geographic Filter Bar -->
+            <div class="geo-filter-bar">
+                <div class="filter-label"><span class="filter-icon">📍</span><span>Filter by Geography</span></div>
+                <div class="filter-controls">
+                    <div class="filter-select">
+                        <label>State</label>
+                        <select ng-model="filters.state">
+                            <option value="delhi">Delhi NCT</option>
+                            <option value="up">Uttar Pradesh</option>
+                        </select>
+                    </div>
+                    <span class="filter-arrow">→</span>
+                    <div class="filter-select">
+                        <label>District</label>
+                        <select ng-model="filters.district">
+                            <option value="all">All Districts</option>
+                            <option value="south">South Delhi</option>
+                            <option value="north">North Delhi</option>
+                        </select>
+                    </div>
+                    <span class="filter-arrow">→</span>
+                    <div class="filter-select">
+                        <label>Ward</label>
+                        <select ng-model="filters.ward">
+                            <option value="all">All Wards</option>
+                            <option value="ward-15">Ward 15</option>
+                            <option value="ward-22">Ward 22</option>
+                        </select>
+                    </div>
+                    <button class="filter-apply-btn" ng-click="applyFilters()"><span>🔄</span> Apply Filters</button>
+                </div>
+            </div>
+
+            <!-- Active Filter Badge -->
+            <div class="active-filter-badge">
+                <span class="badge-icon">📌</span>
+                <span class="badge-text">{{filterBadgeText}}</span>
+                <button class="badge-clear" ng-click="clearFilters()">✕ Clear</button>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="section-header">
+                <h3><span class="icon">📊</span> Grievance Overview</h3>
+                <span class="section-context">For selected geography</span>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card warning">
+                    <div class="stat-icon-box orange"><span>⏳</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.pending}}</div>
+                        <div class="stat-label">Pending Cases</div>
+                        <small class="stat-context">Awaiting action</small>
+                    </div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-icon-box red"><span>⚠️</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.slaRisk}}</div>
+                        <div class="stat-label">SLA At Risk</div>
+                        <small class="stat-context">
+                            < 2 hrs remaining</small>
+                    </div>
+                </div>
+                <div class="stat-card primary">
+                    <div class="stat-icon-box blue"><span>⬆️</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.escalated}}</div>
+                        <div class="stat-label">Escalated</div>
+                        <small class="stat-context">Requires senior action</small>
+                    </div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-icon-box green"><span>✅</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.resolved}}</div>
+                        <div class="stat-label">Resolved Today</div>
+                        <small class="stat-context">Closed successfully</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Grid with Table and Insights Panel -->
+            <div class="command-grid">
+                <!-- Grievance Table Section -->
+                <div class="gov-card table-section">
+                    <div class="card-header">
+                        <h3><span class="icon">📋</span> Cases Requiring Action</h3>
+                        <div class="period-toggle">
+                            <button class="toggle-btn" ng-class="{active: priorityFilter === 'all'}"
+                                ng-click="setPriorityFilter('all')">All</button>
+                            <button class="toggle-btn" ng-class="{active: priorityFilter === 'critical'}"
+                                ng-click="setPriorityFilter('critical')">Critical</button>
+                            <button class="toggle-btn" ng-class="{active: priorityFilter === 'high'}"
+                                ng-click="setPriorityFilter('high')">High</button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Filters -->
+                    <div class="quick-filters">
+                        <div class="filter-group">
+                            <span class="filter-group-label">Service:</span>
+                            <button class="quick-filter-btn" ng-class="{active: serviceFilter === 'all'}"
+                                ng-click="setServiceFilter('all')">All</button>
+                            <button class="quick-filter-btn" ng-class="{active: serviceFilter === 'electricity'}"
+                                ng-click="setServiceFilter('electricity')">⚡ Electricity</button>
+                            <button class="quick-filter-btn" ng-class="{active: serviceFilter === 'water'}"
+                                ng-click="setServiceFilter('water')">💧 Water</button>
+                            <button class="quick-filter-btn" ng-class="{active: serviceFilter === 'gas'}"
+                                ng-click="setServiceFilter('gas')">🔥 Gas</button>
+                        </div>
+                        <div class="filter-divider"></div>
+                        <div class="filter-group">
+                            <span class="filter-group-label">Urgency:</span>
+                            <button class="quick-filter-btn urgent" ng-class="{active: urgentFilter}"
+                                ng-click="urgentFilter = !urgentFilter">🔴 SLA < 2 hrs</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="grievance-table">
+                            <thead>
+                                <tr>
+                                    <th>Case ID</th>
+                                    <th>Service</th>
+                                    <th>Location</th>
+                                    <th>Severity</th>
+                                    <th>SLA Countdown</th>
+                                    <th>Status</th>
+                                    <th>Case Review</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="sla-row" ng-repeat="case in filteredCases()" ng-class="case.slaClass">
+                                    <td><strong>{{case.id}}</strong></td>
+                                    <td>{{case.serviceIcon}} {{case.service}}</td>
+                                    <td>{{case.location}}</td>
+                                    <td><span class="badge" ng-class="case.severityClass">{{case.severity}}</span></td>
+                                    <td>
+                                        <div class="sla-display" ng-class="case.slaClass">
+                                            <span class="sla-dot"></span>
+                                            <span class="sla-time">{{case.slaTime}}</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge" ng-class="case.statusClass">{{case.status}}</span></td>
+                                    <td><button class="action-btn primary"
+                                            ng-click="openCaseDrawer(case)">Review</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="table-footer">
+                        <span class="table-info">Showing {{filteredCases().length}} of {{cases.length}} cases</span>
+                        <div class="table-pagination">
+                            <button class="page-btn">← Previous</button>
+                            <span class="page-num active">1</span>
+                            <span class="page-num">2</span>
+                            <span class="page-num">3</span>
+                            <button class="page-btn">Next →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Command Insights Panel -->
+                <div class="gov-card insights-panel">
+                    <div class="card-header">
+                        <h3><span class="icon">🧠</span> Command Insights</h3>
+                    </div>
+                    <div class="insights-list">
+                        <div class="insight-item" ng-repeat="insight in insights" ng-class="insight.type">
+                            <div class="insight-icon">{{insight.icon}}</div>
+                            <div class="insight-content">
+                                <strong>{{insight.title}}</strong>
+                                <small>{{insight.description}}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="insights-footer">
+                        <button class="gov-btn secondary full-width" ng-click="generateReport()">Generate
+                            Report</button>
+                        <small class="export-hint">Exports data for selected geography</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Case Review Drawer -->
+        <div class="case-drawer" ng-class="{open: showDrawer}">
+            <div class="drawer-overlay" ng-click="closeDrawer()"></div>
+            <div class="drawer-content">
+                <div class="drawer-header">
+                    <h3>📋 Case Review</h3>
+                    <button class="drawer-close" ng-click="closeDrawer()">✕</button>
+                </div>
+                <div class="drawer-body">
+                    <div class="case-id-display">
+                        <span class="case-label">Case ID</span>
+                        <span class="case-value">{{selectedCase.id}}</span>
+                    </div>
+                    <div class="sla-clock">
+                        <div class="clock-label">SLA Countdown</div>
+                        <div class="clock-value critical">{{selectedCase.slaTime}}</div>
+                        <div class="clock-bar">
+                            <div class="clock-progress" ng-style="{width: selectedCase.slaProgress + '%'}"></div>
+                        </div>
+                    </div>
+                    <div class="case-details">
+                        <div class="detail-row"><span class="detail-label">Service</span><span
+                                class="detail-value">{{selectedCase.serviceIcon}} {{selectedCase.service}}</span></div>
+                        <div class="detail-row"><span class="detail-label">Location</span><span
+                                class="detail-value">{{selectedCase.location}}</span></div>
+                        <div class="detail-row"><span class="detail-label">Severity</span><span class="badge"
+                                ng-class="selectedCase.severityClass">{{selectedCase.severity}}</span></div>
+                        <div class="detail-row"><span class="detail-label">Status</span><span class="badge"
+                                ng-class="selectedCase.statusClass">{{selectedCase.status}}</span></div>
+                    </div>
+                    <div class="case-timeline">
+                        <h4>Case Timeline</h4>
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content"><strong>Complaint Filed</strong><small>08 Feb, 11:45
+                                        AM</small></div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot"></div>
+                                <div class="timeline-content"><strong>Auto-assigned</strong><small>08 Feb, 11:47
+                                        AM</small></div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-dot warning"></div>
+                                <div class="timeline-content"><strong>Escalated</strong><small>08 Feb, 02:30 PM</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="case-notes">
+                        <h4>Officer Notes</h4>
+                        <textarea ng-model="selectedCase.notes" placeholder="Add notes for this case..."></textarea>
+                    </div>
+                </div>
+                <div class="drawer-footer">
+                    <button class="gov-btn danger" ng-click="escalateCase()">🚨 Escalate Further</button>
+                    <button class="gov-btn primary" ng-click="resolveCase()">✓ Mark Resolved</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        var app = angular.module('adminApp', []);
+
+        app.controller('GrievanceController', ['$scope', function ($scope) {
+            // User
+            $scope.user = { name: 'Rajesh Kumar', initials: 'RK', role: 'Government Official' };
+            $scope.currentDate = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+            // Language
+            $scope.selectedLang = 'EN';
+            $scope.showLangMenu = false;
+            $scope.languages = [{ code: 'EN', name: 'English' }, { code: 'HI', name: 'हिन्दी' }];
+            $scope.notifications = 5;
+
+            // Filters
+            $scope.filters = { state: 'delhi', district: 'all', ward: 'all' };
+            $scope.filterBadgeText = 'Showing: Delhi NCT (All Districts)';
+            $scope.priorityFilter = 'all';
+            $scope.serviceFilter = 'all';
+            $scope.urgentFilter = false;
+
+            // Stats
+            $scope.stats = { pending: 89, slaRisk: 34, escalated: 12, resolved: 156 };
+
+            // Cases
+            $scope.cases = [
+                { id: 'GRV-2024-003', service: 'Gas', serviceIcon: '🔥', location: 'Ward 22, Rohini', severity: 'Critical', severityClass: 'danger', slaTime: '0h 45m', slaClass: 'critical', status: 'Escalated', statusClass: 'danger', slaProgress: 15 },
+                { id: 'GRV-2024-005', service: 'Water', serviceIcon: '💧', location: 'Ward 11, Dwarka', severity: 'High', severityClass: 'danger', slaTime: '1h 20m', slaClass: 'critical', status: 'In Progress', statusClass: 'warning', slaProgress: 25 },
+                { id: 'GRV-2024-001', service: 'Electricity', serviceIcon: '⚡', location: 'Ward 15, Saket', severity: 'High', severityClass: 'danger', slaTime: '2h 15m', slaClass: 'warning', status: 'In Progress', statusClass: 'warning', slaProgress: 40 },
+                { id: 'GRV-2024-002', service: 'Water', serviceIcon: '💧', location: 'Ward 8, Lajpat Nagar', severity: 'Medium', severityClass: 'warning', slaTime: '5h 30m', slaClass: 'warning', status: 'Assigned', statusClass: 'info', slaProgress: 60 },
+                { id: 'GRV-2024-004', service: 'Electricity', serviceIcon: '⚡', location: 'Ward 3, Central Delhi', severity: 'Low', severityClass: 'success', slaTime: '18h 00m', slaClass: 'safe', status: 'Pending', statusClass: 'info', slaProgress: 85 }
+            ];
+
+            // Insights
+            $scope.insights = [
+                { type: 'critical', icon: '🔴', title: '3 cases likely to breach SLA in next 1 hour', description: 'Immediate escalation recommended' },
+                { type: 'warning', icon: '🟠', title: 'Ward 22 has repeated gas complaints', description: 'Pattern detected - 5 in last 24 hrs' },
+                { type: 'warning', icon: '🟠', title: 'Electricity complaints rising since morning', description: '+23% compared to yesterday' },
+                { type: 'info', icon: '🔵', title: 'Water dept response time improved', description: 'Avg 2.4 hrs vs 3.1 hrs last week' },
+                { type: 'success', icon: '🟢', title: '156 resolved today - best in 7 days', description: 'Team performance: Excellent' }
+            ];
+
+            // Drawer
+            $scope.showDrawer = false;
+            $scope.selectedCase = {};
+
+            // Functions
+            $scope.toggleLangMenu = function ($event) { $event.stopPropagation(); $scope.showLangMenu = !$scope.showLangMenu; };
+            $scope.selectLang = function (lang, $event) { $event.preventDefault(); $scope.selectedLang = lang.code; $scope.showLangMenu = false; };
+            $scope.setPriorityFilter = function (filter) { $scope.priorityFilter = filter; };
+            $scope.setServiceFilter = function (filter) { $scope.serviceFilter = filter; };
+
+            $scope.filteredCases = function () {
+                return $scope.cases.filter(function (c) {
+                    if ($scope.priorityFilter !== 'all' && c.severity.toLowerCase() !== $scope.priorityFilter) return false;
+                    if ($scope.serviceFilter !== 'all' && c.service.toLowerCase() !== $scope.serviceFilter) return false;
+                    if ($scope.urgentFilter && !['critical'].includes(c.slaClass)) return false;
+                    return true;
+                });
+            };
+
+            $scope.applyFilters = function () {
+                $scope.filterBadgeText = 'Showing: Delhi NCT - ' + ($scope.filters.district === 'all' ? 'All Districts' : $scope.filters.district);
+            };
+
+            $scope.clearFilters = function () {
+                $scope.filters = { state: 'delhi', district: 'all', ward: 'all' };
+                $scope.filterBadgeText = 'Showing: Delhi NCT (All Districts)';
+            };
+
+            $scope.openCaseDrawer = function (caseItem) {
+                $scope.selectedCase = angular.copy(caseItem);
+                $scope.showDrawer = true;
+            };
+
+            $scope.closeDrawer = function () { $scope.showDrawer = false; };
+            $scope.escalateCase = function () { alert('Case ' + $scope.selectedCase.id + ' escalated!'); $scope.closeDrawer(); };
+            $scope.resolveCase = function () { alert('Case ' + $scope.selectedCase.id + ' marked as resolved!'); $scope.closeDrawer(); };
+            $scope.generateReport = function () { alert('Generating grievance report...'); };
+            $scope.logout = function () { if (confirm('Are you sure you want to logout?')) alert('Logged out successfully'); };
+        }]);
+    </script>
+</body>
+
+</html>

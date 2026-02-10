@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="suvidhaApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suvidha - Government Service Portal</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- AngularJS Core -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-route.min.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-sanitize.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Application Scripts -->
+    <script src="/static/app/app.js"></script>
+    <script src="/static/app/services/translation.service.js"></script>
+    <script src="/static/app/services/api.service.js"></script>
+    <script src="/static/app/services/auth.service.js"></script>
+    <script src="/static/app/controllers/auth.controller.js"></script>
+    <script src="/static/app/controllers/dashboard.controller.js"></script>
+    <script src="/static/app/controllers/utilities.controller.js"></script>
+    <script src="/static/app/controllers/insights.controller.js"></script>
+    <script src="/static/app/controllers/simulator.controller.js"></script>
+    <script src="/static/app/controllers/services.controller.js"></script>
+    <script src="/static/app/controllers/community.controller.js"></script>
+    <script src="/static/app/controllers/records.controller.js"></script>
+    <script src="/static/app/controllers/profile.controller.js"></script>
+    <script src="/static/app/controllers/waste.controller.js"></script>
+    <script src="/static/js/main.js"></script>
+    <script src="/static/js/charts.js"></script>
+</head>
+<body ng-attr-data-page="{{currentPage}}">
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" ng-hide="currentPage == 'auth'">
+        <!-- Sidebar Header -->
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <img src="/static/images/emblem.png" alt="Government Emblem" class="sidebar-emblem">
+                <span class="sidebar-title">Suvidha</span>
+            </div>
+            <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle Sidebar">
+                <i data-lucide="panel-left-close"></i>
+            </button>
+        </div>
+
+        <!-- Global Disclaimer (Moved to Sidebar) -->
+        <div class="sidebar-notice">
+            <i data-lucide="info" class="notice-icon"></i>
+            <p class="notice-text">This data is for demonstration purposes only</p>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="sidebar-nav">
+            <a href="#!/" class="sidebar-link" ng-class="{active: currentPage == 'dashboard' || currentPage == ''}">
+                <i data-lucide="layout-dashboard"></i>
+                <span class="sidebar-link-text">Dashboard</span>
+            </a>
+            <a href="#!/utilities" class="sidebar-link" ng-class="{active: currentPage == 'utilities'}">
+                <i data-lucide="zap"></i>
+                <span class="sidebar-link-text">Utilities</span>
+            </a>
+            <a href="#!/insights" class="sidebar-link" ng-class="{active: currentPage == 'insights'}">
+                <i data-lucide="line-chart"></i>
+                <span class="sidebar-link-text">Insights</span>
+            </a>
+            <a href="#!/simulator" class="sidebar-link" ng-class="{active: currentPage == 'simulator'}">
+                <i data-lucide="calculator"></i>
+                <span class="sidebar-link-text">Simulator</span>
+            </a>
+            <a href="#!/services" class="sidebar-link" ng-class="{active: currentPage == 'services'}">
+                <i data-lucide="clipboard-list"></i>
+                <span class="sidebar-link-text">Services</span>
+            </a>
+            <a href="#!/community" class="sidebar-link" ng-class="{active: currentPage == 'community'}">
+                <i data-lucide="users"></i>
+                <span class="sidebar-link-text">Community</span>
+            </a>
+            <a href="#!/records" class="sidebar-link" ng-class="{active: currentPage == 'records'}">
+                <i data-lucide="file-text"></i>
+                <span class="sidebar-link-text">Records</span>
+            </a>
+            <a href="#!/waste-management" class="sidebar-link" ng-class="{active: currentPage == 'waste-management'}">
+                <i data-lucide="trash-2"></i>
+                <span class="sidebar-link-text">Waste Management</span>
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer -->
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="user-avatar">
+                    <i data-lucide="user"></i>
+                </div>
+                <div class="user-info">
+                    <span class="user-name">Suhan Kumar</span>
+                    <span class="user-role">Citizen</span>
+                </div>
+            </div>
+            <button class="sidebar-logout" ng-click="logout()" aria-label="Logout">
+                <i data-lucide="log-out"></i>
+                <span class="sidebar-link-text">Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="mobile-header" ng-hide="currentPage == 'auth'">
+        <button class="mobile-menu-toggle" id="mobileMenuToggle">
+            <i data-lucide="menu"></i>
+        </button>
+        <div class="mobile-logo">
+            <img src="/static/images/emblem.png" alt="Government Emblem">
+            <span>Suvidha</span>
+        </div>
+        <div class="mobile-actions">
+            <button class="icon-btn" aria-label="Notifications">
+                <i data-lucide="bell"></i>
+            </button>
+            <button class="icon-btn lang-toggle-btn" aria-label="{{t('language')}}">
+                <span class="lang-text">{{currentLang | uppercase}}</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Wrapper - always present, child elements toggled for auth -->
+    <div class="main-wrapper" ng-class="{'auth-mode': currentPage == 'auth'}">
+        <!-- Top Bar - hidden on auth -->
+        <div class="top-bar" ng-hide="currentPage == 'auth'">
+            <div class="top-bar-left">
+                <h2 class="page-title">{{t(currentPage || 'dashboard')}}</h2>
+            </div>
+            <div class="top-bar-right">
+                <button class="icon-btn" aria-label="{{t('accessibility')}}">
+                    <i data-lucide="accessibility"></i>
+                </button>
+                <div class="lang-dropdown">
+                    <button class="lang-toggle-btn" id="langDropdownBtn">
+                        <i data-lucide="languages"></i>
+                        <span>{{currentLang | uppercase}}</span>
+                        <i data-lucide="chevron-down" class="chevron-icon"></i>
+                    </button>
+                    <div class="lang-dropdown-menu" id="langDropdownMenu">
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'en'}" data-lang="en">English</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'hi'}" data-lang="hi">&#2361;&#2367;&#2344;&#2381;&#2342;&#2368; (Hindi)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'bn'}" data-lang="bn">&#2476;&#2494;&#2434;&#2482;&#2494; (Bengali)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'ta'}" data-lang="ta">&#2980;&#2990;&#2991;&#2996;&#3021; (Tamil)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'te'}" data-lang="te">&#3108;&#3142;&#3122;&#3137;&#3095;&#3137; (Telugu)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'kn'}" data-lang="kn">&#3221;&#3240;&#3277;&#3240;&#3233; (Kannada)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'pa'}" data-lang="pa">&#2602;&#2672;&#2588;&#2622;&#2604;&#2624; (Punjabi)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'gu'}" data-lang="gu">&#2711;&#2753;&#2716;&#2736;&#2750;&#2724;&#2752; (Gujarati)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'ml'}" data-lang="ml">&#3374;&#3378;&#3375;&#3390;&#3379;&#3330; (Malayalam)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'mr'}" data-lang="mr">&#2350;&#2352;&#2366;&#2336;&#2368; (Marathi)</a>
+                        <a href="#" class="lang-option" ng-class="{active: currentLang == 'or'}" data-lang="or">&#2835;&#2849;&#2876;&#2879;&#2822; (Odia)</a>
+                    </div>
+                </div>
+                <button class="icon-btn notification-btn" aria-label="{{t('notifications')}}">
+                    <i data-lucide="bell"></i>
+                    <span class="notification-badge">3</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content Area - Angular Views Load Here -->
+        <main class="main-content" ng-view>
+        </main>
+
+        <!-- Footer - hidden on auth -->
+        <footer class="main-footer" ng-hide="currentPage == 'auth'">
+            <div class="footer-content">
+                <div class="footer-links">
+                    <a href="#">{{t('privacy_policy')}}</a>
+                    <a href="#">{{t('terms_of_service')}}</a>
+                    <a href="#">{{t('help_center')}}</a>
+                    <a href="#">Contact Support</a>
+                </div>
+                <div class="footer-info">
+                    <p>{{t('govt_of_nct')}}</p>
+                    <p class="footer-copyright">&copy; 2026 All Rights Reserved</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="policyModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closePolicyModal()">
+                <i data-lucide="x"></i>
+            </button>
+            <div id="modalBody">
+                <!-- Dynamic Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Overlay -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <script>
+        // Initialize Lucide icons after Angular loads
+        angular.element(document).ready(function() {
+            lucide.createIcons();
+        });
+
+        // Sidebar toggle functionality
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+        const mobileOverlay = document.getElementById('mobileOverlay');
+
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('collapsed');
+                localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+            });
+        }
+
+        // Restore sidebar state
+        if (localStorage.getItem('sidebarCollapsed') === 'true') {
+            sidebar.classList.add('collapsed');
+        }
+
+        // Mobile menu toggle
+        if (mobileMenuToggle) {
+            mobileMenuToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('mobile-open');
+                mobileOverlay.classList.toggle('active');
+            });
+        }
+
+        if (mobileOverlay) {
+            mobileOverlay.addEventListener('click', () => {
+                sidebar.classList.remove('mobile-open');
+                mobileOverlay.classList.remove('active');
+            });
+        }
+    </script>
+</body>
+</html>

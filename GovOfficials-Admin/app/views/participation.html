@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="adminApp">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Participation & Incentives - Suvidha City Control Room</title>
+    <link rel="stylesheet" href="../../css/gov-style.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <style>
+        .participation-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .leaderboard {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            border: 1px solid var(--gov-gray-200);
+        }
+
+        .leaderboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .leaderboard-tabs {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .tab-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--gov-gray-200);
+            background: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--gov-primary);
+            color: white;
+            border-color: var(--gov-primary);
+        }
+
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--gov-gray-50);
+            border-radius: var(--radius-md);
+            transition: all 0.2s;
+        }
+
+        .leaderboard-item:hover {
+            background: var(--gov-gray-100);
+        }
+
+        .leaderboard-item.gold {
+            background: linear-gradient(135deg, #fff7e6 0%, #fffbe6 100%);
+            border: 1px solid #ffc107;
+        }
+
+        .leaderboard-item.silver {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%);
+            border: 1px solid #c0c0c0;
+        }
+
+        .leaderboard-item.bronze {
+            background: linear-gradient(135deg, #fff4e6 0%, #ffe4d6 100%);
+            border: 1px solid #cd7f32;
+        }
+
+        .rank {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .rank.gold {
+            background: #ffc107;
+            color: white;
+        }
+
+        .rank.silver {
+            background: #c0c0c0;
+            color: white;
+        }
+
+        .rank.bronze {
+            background: #cd7f32;
+            color: white;
+        }
+
+        .rank.default {
+            background: var(--gov-gray-300);
+            color: white;
+        }
+
+        .participant-info {
+            flex: 1;
+        }
+
+        .participant-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .participant-ward {
+            font-size: 0.8rem;
+            color: var(--gov-gray-500);
+        }
+
+        .participant-score {
+            text-align: right;
+        }
+
+        .score-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gov-primary);
+        }
+
+        .score-label {
+            font-size: 0.7rem;
+            color: var(--gov-gray-500);
+            text-transform: uppercase;
+        }
+
+        .incentives-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .incentive-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            border: 1px solid var(--gov-gray-200);
+        }
+
+        .incentive-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .incentive-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .incentive-icon.green {
+            background: var(--gov-success-light);
+        }
+
+        .incentive-icon.blue {
+            background: var(--gov-info-light);
+        }
+
+        .incentive-icon.orange {
+            background: var(--gov-warning-light);
+        }
+
+        .incentive-title {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .incentive-subtitle {
+            font-size: 0.8rem;
+            color: var(--gov-gray-500);
+        }
+
+        .incentive-stat {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--gov-gray-800);
+            margin: 0.5rem 0;
+        }
+
+        .incentive-change {
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .incentive-change.up {
+            color: var(--gov-success);
+        }
+
+        .incentive-change.down {
+            color: var(--gov-danger);
+        }
+    </style>
+</head>
+
+<body ng-controller="ParticipationController">
+    <!-- Sidebar -->
+    <aside class="gov-sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <div class="brand-icon">🏛️</div>
+                <div class="brand-text">
+                    <h1>Suvidha</h1><span>CITY CONTROL ROOM</span>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span><span
+                    class="nav-text">Dashboard</span></a>
+            <a href="grievance.html" class="nav-item"><span class="nav-icon">📢</span><span class="nav-text">Grievance
+                    Command</span></a>
+            <a href="meter.html" class="nav-item"><span class="nav-icon">⚡</span><span class="nav-text">Meter
+                    Integrity</span></a>
+            <a href="rwa.html" class="nav-item"><span class="nav-icon">🏗️</span><span class="nav-text">RWA
+                    Oversight</span></a>
+            <a href="participation.html" class="nav-item active"><span class="nav-icon">⭐</span><span
+                    class="nav-text">Participation & Incentives</span></a>
+            <a href="policy.html" class="nav-item"><span class="nav-icon">📊</span><span class="nav-text">Policy
+                    Insights</span></a>
+            <a href="audit.html" class="nav-item"><span class="nav-icon">🔐</span><span class="nav-text">Audit
+                    Vault</span></a>
+            <a href="field-operations.html" class="nav-item"><span class="nav-icon">👷</span><span
+                    class="nav-text">Field Operations</span></a>
+            <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span
+                    class="nav-text">Settings</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-profile">
+                <div class="user-avatar">{{user.initials}}</div>
+                <div class="user-info">
+                    <h4>{{user.name}}</h4>
+                    <p>{{user.role}}</p>
+                </div>
+            </div>
+            <button class="logout-btn" ng-click="logout()"><span>🚪</span><span>Logout</span></button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="gov-main">
+        <header class="gov-topbar">
+            <div class="topbar-left">
+                <h2>Participation & Incentives</h2>
+                <p>{{currentDate}}</p>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-btn" title="Accessibility">♿</button>
+                <button class="topbar-btn notification-btn">🔔<span
+                        class="notification-badge">{{notifications}}</span></button>
+            </div>
+        </header>
+
+        <div class="gov-content">
+            <!-- Stats Row -->
+            <div class="section-header">
+                <h3><span class="icon">⭐</span> Participation Overview</h3>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card success">
+                    <div class="stat-icon-box green"><span>👥</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.activeUsers | number}}</div>
+                        <div class="stat-label">Active Participants</div>
+                        <small class="stat-context">This month</small>
+                    </div>
+                </div>
+                <div class="stat-card primary">
+                    <div class="stat-icon-box blue"><span>🏆</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.rewardsDistributed | number}}</div>
+                        <div class="stat-label">Rewards Distributed</div>
+                        <small class="stat-context">Total this month</small>
+                    </div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon-box orange"><span>📈</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">{{stats.engagementRate}}%</div>
+                        <div class="stat-label">Engagement Rate</div>
+                        <small class="stat-context">+5% from last month</small>
+                    </div>
+                </div>
+                <div class="stat-card info">
+                    <div class="stat-icon-box blue"><span>💰</span></div>
+                    <div class="stat-content">
+                        <div class="stat-value">₹{{stats.incentivesPaid | number}}</div>
+                        <div class="stat-label">Incentives Paid</div>
+                        <small class="stat-context">This month</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Participation Grid -->
+            <div class="participation-grid">
+                <!-- Leaderboard -->
+                <div class="leaderboard">
+                    <div class="leaderboard-header">
+                        <h3><span class="icon">🏆</span> Top Performers</h3>
+                        <div class="leaderboard-tabs">
+                            <button class="tab-btn" ng-class="{active: leaderboardTab === 'weekly'}"
+                                ng-click="leaderboardTab = 'weekly'">Weekly</button>
+                            <button class="tab-btn" ng-class="{active: leaderboardTab === 'monthly'}"
+                                ng-click="leaderboardTab = 'monthly'">Monthly</button>
+                            <button class="tab-btn" ng-class="{active: leaderboardTab === 'all'}"
+                                ng-click="leaderboardTab = 'all'">All Time</button>
+                        </div>
+                    </div>
+                    <div class="leaderboard-list">
+                        <div class="leaderboard-item" ng-repeat="participant in leaderboard"
+                            ng-class="participant.rankClass">
+                            <div class="rank" ng-class="participant.rankStyle">{{$index + 1}}</div>
+                            <div class="participant-info">
+                                <div class="participant-name">{{participant.name}}</div>
+                                <div class="participant-ward">{{participant.ward}}</div>
+                            </div>
+                            <div class="participant-score">
+                                <div class="score-value">{{participant.points | number}}</div>
+                                <div class="score-label">Points</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incentives Panel -->
+                <div class="incentives-panel">
+                    <div class="incentive-card">
+                        <div class="incentive-header">
+                            <div class="incentive-icon green">🎁</div>
+                            <div>
+                                <div class="incentive-title">Rewards Claimed</div>
+                                <div class="incentive-subtitle">This week</div>
+                            </div>
+                        </div>
+                        <div class="incentive-stat">{{incentives.rewardsClaimed}}</div>
+                        <div class="incentive-change up">↑ 12% from last week</div>
+                    </div>
+                    <div class="incentive-card">
+                        <div class="incentive-header">
+                            <div class="incentive-icon blue">📊</div>
+                            <div>
+                                <div class="incentive-title">Avg Points/User</div>
+                                <div class="incentive-subtitle">Active users</div>
+                            </div>
+                        </div>
+                        <div class="incentive-stat">{{incentives.avgPoints}}</div>
+                        <div class="incentive-change up">↑ 8% improvement</div>
+                    </div>
+                    <div class="incentive-card">
+                        <div class="incentive-header">
+                            <div class="incentive-icon orange">🎯</div>
+                            <div>
+                                <div class="incentive-title">Target Achievement</div>
+                                <div class="incentive-subtitle">Monthly goal</div>
+                            </div>
+                        </div>
+                        <div class="incentive-stat">{{incentives.targetAchievement}}%</div>
+                        <div class="incentive-change up">On track</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        var app = angular.module('adminApp', []);
+
+        app.controller('ParticipationController', ['$scope', function ($scope) {
+            $scope.user = { name: 'Rajesh Kumar', initials: 'RK', role: 'Government Official' };
+            $scope.currentDate = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            $scope.notifications = 5;
+            $scope.leaderboardTab = 'weekly';
+
+            $scope.stats = { activeUsers: 8520, rewardsDistributed: 1234, engagementRate: 78, incentivesPaid: 245000 };
+            $scope.incentives = { rewardsClaimed: 456, avgPoints: 1250, targetAchievement: 85 };
+
+            $scope.leaderboard = [
+                { name: 'Priya Sharma', ward: 'Ward 15, Saket', points: 12500, rankClass: 'gold', rankStyle: 'gold' },
+                { name: 'Amit Patel', ward: 'Ward 22, Rohini', points: 11200, rankClass: 'silver', rankStyle: 'silver' },
+                { name: 'Sunita Devi', ward: 'Ward 8, Lajpat Nagar', points: 10800, rankClass: 'bronze', rankStyle: 'bronze' },
+                { name: 'Rajesh Kumar', ward: 'Ward 11, Dwarka', points: 9500, rankClass: '', rankStyle: 'default' },
+                { name: 'Meena Gupta', ward: 'Ward 3, Central Delhi', points: 8900, rankClass: '', rankStyle: 'default' }
+            ];
+
+            $scope.logout = function () { if (confirm('Are you sure you want to logout?')) alert('Logged out successfully'); };
+        }]);
+    </script>
+</body>
+
+</html>
